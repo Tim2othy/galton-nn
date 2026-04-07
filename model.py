@@ -1,3 +1,4 @@
+import matplotlib.pyplot as plt
 import numpy as np
 
 
@@ -82,6 +83,26 @@ class GaltonBoard:
 
         return d_weights
 
+    def plot(self, target: np.ndarray) -> None:
+        """Plot the current output distribution overlaid with the target."""
+
+        output = self.forward()
+        x = np.arange(self.num_layers + 1)
+        width = 0.4
+
+        _, ax = plt.subplots(figsize=(10, 5))
+        ax.bar(
+            x - width / 2, target, width, label="Target", color="steelblue", alpha=0.8
+        )
+        ax.bar(x + width / 2, output, width, label="Output", color="coral", alpha=0.8)
+        ax.set_xlabel("Bin")
+        ax.set_ylabel("Probability")
+        ax.set_title("Galton Board — target vs output")
+        ax.set_xticks(x)
+        ax.legend()
+        plt.tight_layout()
+        plt.show()
+
     # ------------------------------------------------------------------
     # Gradient descent step
     # ------------------------------------------------------------------
@@ -113,7 +134,4 @@ if __name__ == "__main__":
         if epoch % 50 == 0:
             print(f"epoch {epoch:4d}  loss={loss:.6f}")
 
-    print("\nFinal output distribution:")
-    print(np.round(board.forward(), 4))
-    print("Target:")
-    print(target)
+    board.plot(target)
