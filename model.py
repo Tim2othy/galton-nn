@@ -21,6 +21,7 @@ class GaltonBoard:
         # Initialise to a fair board (0.5 everywhere)
         self.weights = np.full((num_layers, num_layers), 0.5)
         self._probs = np.zeros((num_layers + 1, num_layers + 1))  # populated by forward()
+        self.losses: list[float] = []
 
     # ------------------------------------------------------------------
     # Forward pass
@@ -104,7 +105,7 @@ class GaltonBoard:
         plt.show()
 
     # ------------------------------------------------------------------
-    # Gradient descent step
+    # Gradient descent step + training loop
     # ------------------------------------------------------------------
 
     def step(self, target: np.ndarray, lr: float = 0.1) -> float:
@@ -114,3 +115,20 @@ class GaltonBoard:
         self.weights -= lr * d_weights
         self.weights = np.clip(self.weights, 0.0, 1.0)
         return current_loss
+
+    def train(self, target: np.ndarray, epochs: int, lr: float) -> None:
+        self.losses = []
+        for epoch in range(epochs):
+            loss = self.step(target=target, lr=lr)
+            self.losses.append(loss)
+            if epoch % (epochs // 10) == 0:
+                print(f"epoch {epoch:4d}  loss={loss:.6f}")
+
+    def plot_loss(self) -> None:
+        _, ax = plt.subplots(figsize=(10, 4))
+        ax.plot(self.losses, color="steelblue")
+        ax.set_xlabel("Epoch")
+        ax.set_ylabel("Loss (MSE)")
+        ax.set_title("Training loss")
+        plt.tight_layout()
+        plt.show()

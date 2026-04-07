@@ -15,9 +15,6 @@ for i in range(num_bins):
 target /= target.sum()
 
 
-for epoch in range(500):
-    loss = board.step(target, lr=0.5)
-    if epoch % 50 == 0:
-        print(f"epoch {epoch:4d}  loss={loss:.6f}")
-
+board.train(target, epochs=500, lr=0.5)
+board.plot_loss()
 board.plot(target)
