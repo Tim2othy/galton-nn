@@ -15,6 +15,6 @@ for i in range(num_bins):
 target /= target.sum()
 
 
-board.train(target, epochs=500, lr=0.5)
+board.train(target, epochs=1000, lr=0.5)
 board.plot_loss()
 board.plot(target)
