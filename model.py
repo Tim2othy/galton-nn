@@ -197,8 +197,7 @@ class GaltonBoard:
   h2 {{ font-size: 15px; opacity: 0.7; letter-spacing: 1px; }}
   #info {{ font-size: 13px; opacity: 0.85; }}
   #legend {{ display: flex; align-items: center; gap: 6px; font-size: 12px; opacity: 0.7; }}
-  #grad {{ width: 120px; height: 10px; border-radius: 3px;
-           background: linear-gradient(to right, #4e79a7, #ffffff, #e15759); }}
+  #grad {{ width: 120px; height: 10px; border-radius: 3px; }}
   svg {{ display: block; }}
   #controls {{ display: flex; align-items: center; gap: 10px; width: {svg_w}px; max-width: 95vw; }}
   #slider {{ flex: 1; accent-color: #e15759; }}
@@ -211,7 +210,7 @@ class GaltonBoard:
 <body>
 <h2>GALTON BOARD — WEIGHT EVOLUTION</h2>
 <div id="info">Epoch <b id="ep">0</b> &nbsp;|&nbsp; Loss <b id="ls">-</b></div>
-<div id="legend"><span>0</span><div id="grad"></div><span>1</span>&nbsp;&nbsp;P(go left)</div>
+<div id="legend"><span>0</span><canvas id="grad" width="120" height="10"></canvas><span>1</span>&nbsp;&nbsp;P(go left)</div>
 <svg id="board" width="{svg_w}" height="{svg_h}" style="max-width:95vw">
 {circles_html}
 </svg>
@@ -238,7 +237,13 @@ slider.max = frames - 1;
 
 function lerp(a, b, t) {{ return a + (b - a) * t; }}
 
+function biasWeight(x) {{
+  if (x >= 0.5) return Math.sqrt(2 * (x - 0.5)) / 2 + 0.5;
+  else          return -Math.sqrt(2 * (0.5 - x)) / 2 + 0.5;
+}}
+
 function weightColor(w) {{
+  w = biasWeight(w);
   const blue = [78, 121, 167], white = [255, 255, 255], red = [225, 87, 89];
   let r, g, b;
   if (w <= 0.5) {{
@@ -254,6 +259,17 @@ function weightColor(w) {{
   }}
   return `rgb(${{Math.round(r)}},${{Math.round(g)}},${{Math.round(b)}})`;
 }}
+
+// Draw legend using the exact same colour function
+(function() {{
+  const gc = document.getElementById('grad');
+  const gx = gc.getContext('2d');
+  const W = gc.width, H = gc.height;
+  for (let px = 0; px < W; px++) {{
+    gx.fillStyle = weightColor(px / (W - 1));
+    gx.fillRect(px, 0, 1, H);
+  }}
+}})();
 
 function render(fi) {{
   const snap = D.snapshots[fi];
