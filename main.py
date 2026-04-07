@@ -15,6 +15,7 @@ for i in range(num_bins):
 target /= target.sum()
 
 
-board.train(target, epochs=1000, lr=0.5)
+board.train(target, epochs=1000, lr=0.5, snapshot_every=2)
+board.export_html("weights.html")
 board.plot_loss()
 board.plot(target)

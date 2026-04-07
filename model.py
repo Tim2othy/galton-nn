@@ -22,6 +22,8 @@ class GaltonBoard:
         self.weights = np.full((num_layers, num_layers), 0.5)
         self._probs = np.zeros((num_layers + 1, num_layers + 1))  # populated by forward()
         self.losses: list[float] = []
+        self.weight_history: list[np.ndarray] = []
+        self.snapshot_every: int = 1
 
     # ------------------------------------------------------------------
     # Forward pass
@@ -116,11 +118,17 @@ class GaltonBoard:
         self.weights = np.clip(self.weights, 0.0, 1.0)
         return current_loss
 
-    def train(self, target: np.ndarray, epochs: int, lr: float) -> None:
+    def train(
+        self, target: np.ndarray, epochs: int, lr: float, snapshot_every: int = 1
+    ) -> None:
         self.losses = []
+        self.weight_history = []
+        self.snapshot_every = snapshot_every
         for epoch in range(epochs):
             loss = self.step(target=target, lr=lr)
             self.losses.append(loss)
+            if epoch % snapshot_every == 0:
+                self.weight_history.append(self.weights.copy())
             if epoch % (epochs // 10) == 0:
                 print(f"epoch {epoch:4d}  loss={loss:.6f}")
 
@@ -132,3 +140,176 @@ class GaltonBoard:
         ax.set_title("Training loss")
         plt.tight_layout()
         plt.show()
+
+    def export_html(self, path: str = "weights.html") -> None:
+        """Generate a self-contained HTML visualiser of weight evolution over training."""
+        import json
+
+        snapshots = [w.tolist() for w in self.weight_history]
+        data_json = json.dumps(
+            {
+                "numLayers": self.num_layers,
+                "snapshotEvery": self.snapshot_every,
+                "snapshots": snapshots,
+                "losses": self.losses,
+            },
+            separators=(",", ":"),
+        )
+
+        n = self.num_layers
+        node_r = max(4, min(18, int(280 / max(n, 1))))
+        h_gap = node_r * 2.6
+        v_gap = node_r * 2.6
+        svg_w = int((n + 1) * h_gap + node_r * 2)
+        svg_h = int(n * v_gap + node_r * 2)
+        cx0 = svg_w / 2
+
+        circles = []
+        for i in range(n):
+            for j in range(i + 1):
+                cx = cx0 + (j - i / 2) * h_gap
+                cy = node_r + i * v_gap
+                circles.append(
+                    f'<circle id="n{i}_{j}" cx="{cx:.1f}" cy="{cy:.1f}"'
+                    f' r="{node_r}" fill="#ffffff" stroke="#33384a" stroke-width="1"/>'
+                )
+        circles_html = "\n".join(circles)
+
+        html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Galton Board — Weight Visualizer</title>
+<style>
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  body {{ background: #16213e; color: #e0e0e0; font-family: sans-serif;
+          display: flex; flex-direction: column; align-items: center; padding: 16px; gap: 10px; }}
+  h2 {{ font-size: 15px; opacity: 0.7; letter-spacing: 1px; }}
+  #info {{ font-size: 13px; opacity: 0.85; }}
+  #legend {{ display: flex; align-items: center; gap: 6px; font-size: 12px; opacity: 0.7; }}
+  #grad {{ width: 120px; height: 10px; border-radius: 3px;
+           background: linear-gradient(to right, #4e79a7, #ffffff, #e15759); }}
+  svg {{ display: block; }}
+  #controls {{ display: flex; align-items: center; gap: 10px; width: {svg_w}px; max-width: 95vw; }}
+  #slider {{ flex: 1; accent-color: #e15759; }}
+  button {{ background: #e15759; color: #fff; border: none; padding: 5px 16px;
+            border-radius: 4px; cursor: pointer; font-size: 13px; }}
+  button:hover {{ background: #c94042; }}
+  canvas {{ display: block; opacity: 0.85; }}
+</style>
+</head>
+<body>
+<h2>GALTON BOARD — WEIGHT EVOLUTION</h2>
+<div id="info">Epoch <b id="ep">0</b> &nbsp;|&nbsp; Loss <b id="ls">-</b></div>
+<div id="legend"><span>0</span><div id="grad"></div><span>1</span>&nbsp;&nbsp;P(go left)</div>
+<svg id="board" width="{svg_w}" height="{svg_h}" style="max-width:95vw">
+{circles_html}
+</svg>
+<div id="controls">
+  <button id="btn">&#9654; Play</button>
+  <input type="range" id="slider" min="0" value="0">
+</div>
+<canvas id="lc" width="{svg_w}" height="90" style="max-width:95vw"></canvas>
+<script>
+const D = {data_json};
+const n = D.numLayers;
+const frames = D.snapshots.length;
+const slider = document.getElementById('slider');
+const btn = document.getElementById('btn');
+const epEl = document.getElementById('ep');
+const lsEl = document.getElementById('ls');
+const lc = document.getElementById('lc');
+const ctx = lc.getContext('2d');
+
+slider.max = frames - 1;
+
+function lerp(a, b, t) {{ return a + (b - a) * t; }}
+
+function weightColor(w) {{
+  const blue = [78, 121, 167], white = [255, 255, 255], red = [225, 87, 89];
+  let r, g, b;
+  if (w <= 0.5) {{
+    const t = w * 2;
+    r = lerp(blue[0], white[0], t);
+    g = lerp(blue[1], white[1], t);
+    b = lerp(blue[2], white[2], t);
+  }} else {{
+    const t = (w - 0.5) * 2;
+    r = lerp(white[0], red[0], t);
+    g = lerp(white[1], red[1], t);
+    b = lerp(white[2], red[2], t);
+  }}
+  return `rgb(${{Math.round(r)}},${{Math.round(g)}},${{Math.round(b)}})`;
+}}
+
+function render(fi) {{
+  const snap = D.snapshots[fi];
+  for (let i = 0; i < n; i++) {{
+    for (let j = 0; j <= i; j++) {{
+      const el = document.getElementById(`n${{i}}_${{j}}`);
+      if (el) el.setAttribute('fill', weightColor(snap[i][j]));
+    }}
+  }}
+  const epoch = fi * D.snapshotEvery;
+  epEl.textContent = epoch;
+  const li = Math.min(epoch, D.losses.length - 1);
+  lsEl.textContent = D.losses[li].toFixed(6);
+  drawLoss(fi);
+}}
+
+function drawLoss(fi) {{
+  const W = lc.width, H = lc.height;
+  ctx.clearRect(0, 0, W, H);
+  const losses = D.losses;
+  const maxL = Math.max(...losses);
+  const minL = Math.min(...losses);
+  const range = maxL - minL || 1;
+  ctx.beginPath();
+  ctx.strokeStyle = '#4e79a7';
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < losses.length; i++) {{
+    const x = (i / (losses.length - 1)) * W;
+    const y = H - 4 - ((losses[i] - minL) / range) * (H - 8);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }}
+  ctx.stroke();
+  const epoch = fi * D.snapshotEvery;
+  const x = (Math.min(epoch, losses.length - 1) / (losses.length - 1)) * W;
+  ctx.beginPath();
+  ctx.strokeStyle = '#e15759';
+  ctx.lineWidth = 1.5;
+  ctx.moveTo(x, 0);
+  ctx.lineTo(x, H);
+  ctx.stroke();
+}}
+
+slider.addEventListener('input', () => render(+slider.value));
+
+let playing = false, timer = null;
+btn.addEventListener('click', () => {{
+  playing = !playing;
+  btn.textContent = playing ? '⏸ Pause' : '▶ Play';
+  if (playing) {{
+    timer = setInterval(() => {{
+      const next = (+slider.value + 1) % frames;
+      slider.value = next;
+      render(next);
+      if (next === frames - 1) {{
+        playing = false;
+        btn.textContent = '▶ Play';
+        clearInterval(timer);
+      }}
+    }}, 80);
+  }} else {{
+    clearInterval(timer);
+  }}
+}});
+
+render(0);
+</script>
+</body>
+</html>"""
+
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(html)
+        print(f"Saved visualizer to {path}")
