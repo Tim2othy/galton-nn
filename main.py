@@ -12,9 +12,7 @@ target = np.zeros(num_bins)
 for i in range(num_bins):
     target[i] = (i - (num_bins - 1) / 2) ** 2
 
-sum_target = np.sum(target)
-for i in range(num_bins):
-    target[i] /= sum_target
+target /= target.sum()
 
 
 for epoch in range(500):
