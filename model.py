@@ -108,7 +108,7 @@ class GaltonBoard:
     # Gradient descent step + training loop
     # ------------------------------------------------------------------
 
-    def step(self, target: np.ndarray, lr: float = 0.1) -> float:
+    def step(self, target: np.ndarray, lr: float) -> float:
         """One gradient descent step. Returns the loss before the update."""
         current_loss = self.loss(target)   # also populates self._probs
         d_weights = self.backward(target)
