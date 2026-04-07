@@ -16,6 +16,6 @@ target /= target.sum()
 
 
 board.train(target, epochs=1000, lr=0.5, snapshot_every=2)
-board.export_html("weights.html")
+board.export_html("weights.html", target=target)
 board.plot_loss()
 board.plot(target)

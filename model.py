@@ -141,9 +141,17 @@ class GaltonBoard:
         plt.tight_layout()
         plt.show()
 
-    def export_html(self, path: str = "weights.html") -> None:
+    def export_html(self, path: str = "weights.html", target: np.ndarray | None = None) -> None:
         """Generate a self-contained HTML visualiser of weight evolution over training."""
         import json
+
+        # Precompute output distribution for every snapshot
+        orig = self.weights.copy()
+        outputs = []
+        for snap in self.weight_history:
+            self.weights = snap
+            outputs.append(self.forward().tolist())
+        self.weights = orig
 
         snapshots = [w.tolist() for w in self.weight_history]
         data_json = json.dumps(
@@ -151,6 +159,8 @@ class GaltonBoard:
                 "numLayers": self.num_layers,
                 "snapshotEvery": self.snapshot_every,
                 "snapshots": snapshots,
+                "outputs": outputs,
+                "target": target.tolist() if target is not None else None,
                 "losses": self.losses,
             },
             separators=(",", ":"),
@@ -209,6 +219,7 @@ class GaltonBoard:
   <button id="btn">&#9654; Play</button>
   <input type="range" id="slider" min="0" value="0">
 </div>
+<canvas id="dc" width="{svg_w}" height="120" style="max-width:95vw"></canvas>
 <canvas id="lc" width="{svg_w}" height="90" style="max-width:95vw"></canvas>
 <script>
 const D = {data_json};
@@ -218,6 +229,8 @@ const slider = document.getElementById('slider');
 const btn = document.getElementById('btn');
 const epEl = document.getElementById('ep');
 const lsEl = document.getElementById('ls');
+const dc = document.getElementById('dc');
+const dctx = dc.getContext('2d');
 const lc = document.getElementById('lc');
 const ctx = lc.getContext('2d');
 
@@ -254,7 +267,45 @@ function render(fi) {{
   epEl.textContent = epoch;
   const li = Math.min(epoch, D.losses.length - 1);
   lsEl.textContent = D.losses[li].toFixed(6);
+  drawDist(fi);
   drawLoss(fi);
+}}
+
+function drawDist(fi) {{
+  const W = dc.width, H = dc.height;
+  dctx.clearRect(0, 0, W, H);
+  const output = D.outputs[fi];
+  const target = D.target;
+  const bins = output.length;
+  const pad = 4;
+  const slotW = (W - pad * 2) / bins;
+  const barW = slotW * 0.4;
+  const maxVal = Math.max(...output, ...(target || [0]));
+  const scale = (H - pad * 2 - 12) / (maxVal || 1);
+
+  for (let b = 0; b < bins; b++) {{
+    const x0 = pad + b * slotW + slotW * 0.1;
+    // target bar
+    if (target) {{
+      const th = target[b] * scale;
+      dctx.fillStyle = 'rgba(78,121,167,0.75)';
+      dctx.fillRect(x0, H - pad - th, barW, th);
+    }}
+    // output bar
+    const oh = output[b] * scale;
+    dctx.fillStyle = 'rgba(225,87,89,0.85)';
+    dctx.fillRect(x0 + barW, H - pad - oh, barW, oh);
+  }}
+  // legend
+  dctx.font = '11px sans-serif';
+  dctx.fillStyle = 'rgba(78,121,167,0.9)';
+  dctx.fillRect(8, 6, 10, 10);
+  dctx.fillStyle = '#ccc';
+  dctx.fillText('target', 22, 15);
+  dctx.fillStyle = 'rgba(225,87,89,0.9)';
+  dctx.fillRect(70, 6, 10, 10);
+  dctx.fillStyle = '#ccc';
+  dctx.fillText('output', 84, 15);
 }}
 
 function drawLoss(fi) {{
