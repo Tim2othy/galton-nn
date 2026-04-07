@@ -37,9 +37,9 @@ class GaltonBoard:
         probs[0, 0] = 1.0
 
         for i in range(n):
-            p = probs[i, : i + 1]           # probabilities at layer i
+            p = probs[i, : i + 1]  # probabilities at layer i
             w = self.weights[i, : i + 1]    # left-probabilities at layer i
-            probs[i + 1, : i + 1]   += p * w         # go left
+            probs[i + 1, : i + 1] += p * w  # go left
             probs[i + 1, 1 : i + 2] += p * (1 - w)  # go right
 
         self._probs = probs
@@ -75,7 +75,7 @@ class GaltonBoard:
         for i in range(n - 1, -1, -1):
             p = self._probs[i, : i + 1]
             w = self.weights[i, : i + 1]
-            d_left  = d_probs[i + 1, : i + 1]
+            d_left = d_probs[i + 1, : i + 1]
             d_right = d_probs[i + 1, 1 : i + 2]
 
             # gradient w.r.t. weights: p * (d_left - d_right)
@@ -112,7 +112,7 @@ class GaltonBoard:
 
     def step(self, target: np.ndarray, lr: float) -> float:
         """One gradient descent step. Returns the loss before the update."""
-        current_loss = self.loss(target)   # also populates self._probs
+        current_loss = self.loss(target)  # also populates self._probs
         d_weights = self.backward(target)
         self.weights -= lr * d_weights
         self.weights = np.clip(self.weights, 0.0, 1.0)
