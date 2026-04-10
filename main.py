@@ -3,7 +3,6 @@ import numpy as np
 from model import GaltonBoard
 
 num_layers = 10
-board = GaltonBoard(num_layers)
 
 # Create target vector
 num_bins = num_layers + 1
@@ -18,6 +17,7 @@ target = np.array(target_harder)
 
 target /= target.sum()
 
+board = GaltonBoard(num_layers)
 
 board.train(target, epochs=1000, lr=0.5, snapshot_every=2)
 board.export_html("weights.html", target=target)
