@@ -131,6 +131,10 @@ class GaltonBoard:
                 self.weight_history.append(self.weights.copy())
             if epoch % (epochs // 10) == 0:
                 print(f"epoch {epoch:4d}  loss={loss:.6f}")
+            if loss < 0.000001:
+                print("stopping early, loss is very low")
+                break
+            
 
     def plot_loss(self) -> None:
         _, ax = plt.subplots(figsize=(10, 4))
