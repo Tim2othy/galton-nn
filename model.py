@@ -20,6 +20,12 @@ class GaltonBoard:
         # weights[i, j] = P(go left) at node j in layer i, valid for j <= i
         # Initialise to a fair board (0.5 everywhere)
         self.weights = np.full((num_layers, num_layers), 0.5)
+        for i in range(num_layers):
+            for j in range(num_layers):
+                n = j + 1
+                a = i + 1
+                self.weights[i,j] = 1 - n / (a+1)
+
         self._probs = np.zeros((num_layers + 1, num_layers + 1))  # populated by forward()
         self.losses: list[float] = []
         self.weight_history: list[np.ndarray] = []
