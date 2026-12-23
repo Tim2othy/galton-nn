@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Galton Board Neural Network</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #16213e;
+      color: #e0e0e0;
+      font-family: Georgia, serif;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+      line-height: 1.75;
+    }
+    h1 { font-size: 2rem; font-weight: normal; margin-bottom: 8px; color: #f0f0f0; }
+    h2 { font-size: 1.2rem; font-weight: normal; margin: 40px 0 12px; color: #aac4e8; letter-spacing: 0.05em; text-transform: uppercase; }
+    p  { margin-bottom: 1.1em; color: #c8cdd8; font-size: 0.97rem; }
+    .subtitle { color: #7a8aaa; font-size: 0.9rem; margin-bottom: 40px; }
+    hr { border: none; border-top: 1px solid #2a3555; margin: 40px 0; }
+    iframe {
+      width: 100%;
+      border: none;
+      border-radius: 6px;
+      background: #0f1628;
+      display: block;
+    }
+    .caption {
+      font-size: 0.78rem;
+      color: #556080;
+      text-align: center;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Galton Board as a Neural Network</h1>
+  <p class="subtitle">A probabilistic model trained by gradient descent</p>
+
+  <p>
+    A Galton board is a physical device in which balls are dropped from the top and
+    bounce left or right at each peg, accumulating in bins at the bottom. With enough
+    balls the bin counts converge to a binomial — and therefore approximately normal —
+    distribution. The device is a beautiful mechanical demonstration of probability.
+  </p>
+  <p>
+    What happens if we treat each peg as a learnable parameter? Each peg holds a weight
+    <em>w ∈ [0, 1]</em> — the probability that a ball deflects left. A ball falling
+    through <em>L</em> layers follows one of 2<sup>L</sup> paths, and the probability
+    of landing in each bin is a differentiable function of all the weights along
+    every possible path.
+  </p>
+  <p>
+    This differentiability means we can define a loss — the squared error between the
+    observed output distribution and a target distribution — and minimise it by gradient
+    descent and backpropagation, exactly as in a standard neural network. The model has
+    no hidden activations or biases; the entire computation is a single differentiable
+    routing of probability mass through a triangle of Bernoulli nodes.
+  </p>
+  <p>
+    Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
+    incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
+    exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute
+    irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla
+    pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia
+    deserunt mollit anim id est laborum.
+  </p>
+
+  <hr>
+
+  <h2>Weight evolution during training</h2>
+  <p>
+    The visualisation below shows the weights of a pre-trained board. Each circle
+    corresponds to one peg; colour indicates the learned left-probability (blue = 0,
+    red = 1). Use the slider or play button to scrub through training epochs and watch
+    the weights adjust.
+  </p>
+
+  <iframe src="weights.html" height="820" title="Weight evolution visualiser"></iframe>
+  <p class="caption">Pre-trained on a quadratic target distribution. Drag the slider to replay training.</p>
+
+  <hr>
+
+  <h2>Train it yourself</h2>
+  <p>
+    Use the interactive demo below to configure your own board — choose the number of
+    layers, set a learning rate, pick a target distribution, and run training live in
+    the browser. The animated weight visualiser will appear once training completes.
+  </p>
+
+  <!-- Replace the src with your actual Hugging Face Space URL -->
+  <iframe
+    src="https://YOUR-USERNAME-galton-nn.hf.space"
+    height="900"
+    title="Interactive Galton Board trainer"
+  ></iframe>
+  <p class="caption">Powered by Hugging Face Spaces. May take ~20 s to wake up on first visit.</p>
+
+</body>
+</html>
